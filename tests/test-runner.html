@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team 5206 — MVP & Kilo Sınırları Test Koşucusu</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
+    .card { max-width: 900px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; }
+    h1 { font-size: 1.25rem; margin-bottom: 8px; }
+    #testSummary { padding: 10px 14px; border-radius: 6px; font-weight: 700; margin-bottom: 16px; }
+    .summary-pass { background: #dcfce7; color: #166534; }
+    .summary-fail { background: #fee2e2; color: #991b1b; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f1f5f9; }
+    .status-pass { color: #15803d; font-weight: 700; }
+    .status-fail { color: #dc2626; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Campus Operations — Otomatik Birim ve Kilo Sınır Testleri (Team 5206)</h1>
+    <div id="testSummary">Testler çalıştırılıyor...</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Test ID</th>
+          <th>Açıklama</th>
+          <th>Durum</th>
+        </tr>
+      </thead>
+      <tbody id="testResults"></tbody>
+    </table>
+  </div>
+  <script src="../js/storage.js"></script>
+  <script src="../js/analytics.js"></script>
+  <script src="mvp-tests.js"></script>
+</body>
+</html>
