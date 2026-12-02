@@ -13,7 +13,7 @@
       <div>
         <span class="badge-team">Team 5206 • Yazılım Geliştirme Süreçleri</span>
         <h1>Esenyurt Üniversitesi — Asansör Yoğunluk Analizi (MVP v0.1)</h1>
-        <p class="subtitle">13 Katlı Kampüs Binası (2 Tek Kat + 2 Çift Kat Asansörü) • Observation → Data → Analysis → Verification</p>
+        <p class="subtitle">15 Katlı Kampüs Binası (2 Tek Kat + 2 Çift Kat Asansörü) • Kilo Bazlı Kapasite Sınırları</p>
       </div>
       <div class="source-status-box" id="sourceStatusBox" aria-live="polite">
         <!-- JS tarafından dinamik doldurulacak -->
@@ -30,7 +30,29 @@
   </div>
 
   <main class="container main-grid">
-    <!-- BÖLÜM A: Gözlem Giriş Formu (REQ-01) -->
+    <!-- KİLO SINIRLARI PANELİ (REQ-09) -->
+    <section class="card limits-section">
+      <div class="section-header-inline">
+        <h2>Kilo Bazlı Asansör Sınırları &amp; Kapasite Kuralları</h2>
+        <div class="capacity-control">
+          <label for="cabinCapacitySelect">Aktif Kabin Kilo Sınırı:</label>
+          <select id="cabinCapacitySelect">
+            <option value="630">630 kg (8 Kişi — Küçük Kabin)</option>
+            <option value="800">800 kg (10 Kişi — Orta Kabin)</option>
+            <option value="1000" selected>1000 kg (13 Kişi — Standart Kampüs)</option>
+            <option value="1250">1250 kg (16 Kişi — Büyük Kabin)</option>
+          </select>
+        </div>
+      </div>
+      <p class="section-desc">
+        Bu projede asansör taşıma ve güvenlik sınırları kişi sayısı yerine <strong>kilogram (kg)</strong> cinsinden belirlenir (TS EN 81-20 referans kişi ağırlığı: <strong>75 kg/kişi</strong>; girdi sınırı: <strong>0–5000 kg</strong>).
+      </p>
+      <div class="limits-grid" id="weightLimitsGrid">
+        <!-- JS tarafından aktif kabin kapasitesine göre dinamik doldurulacak -->
+      </div>
+    </section>
+
+    <!-- BÖLÜM A: Gözlem Giriş Formu (REQ-01, REQ-09) -->
     <section class="card form-section">
       <h2>1. Yeni Gözlem Kaydı Ekle (Observation Entry)</h2>
       <form id="observationForm" novalidate>
@@ -59,6 +81,13 @@
           <div class="form-group">
             <label for="obsPeopleCount">Bekleyen Kişi Sayısı *</label>
             <input type="number" id="obsPeopleCount" min="0" step="1" placeholder="Örn: 12" required />
+          </div>
+
+          <div class="form-group">
+            <label for="obsWeightKg">Toplam Yük / Ağırlık (kg) *</label>
+            <input type="number" id="obsWeightKg" min="0" max="5000" step="1" placeholder="Örn: 900" required />
+            <small class="hint" id="weightInputHint">Otomatik: Kişi × 75 kg (elle düzenlenebilir) • Sınır: 0–5000 kg</small>
+            <div id="weightPreviewBadge" class="weight-preview hidden"></div>
           </div>
 
           <div class="form-group">
@@ -112,10 +141,25 @@
           <strong class="kpi-value" id="kpiMax">0 sn</strong>
           <small class="kpi-sub">En uzun ölçüm</small>
         </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Ortalama Yük (kg)</span>
+          <strong class="kpi-value" id="kpiAvgWeight">0 kg</strong>
+          <small class="kpi-sub" id="kpiAvgLoadPct">Kapasite: %0.0</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Maksimum Yük (kg)</span>
+          <strong class="kpi-value" id="kpiMaxWeight">0 kg</strong>
+          <small class="kpi-sub" id="kpiMaxTrips">Gerekli sefer: 0</small>
+        </div>
+        <div class="kpi-card kpi-card-alert">
+          <span class="kpi-label">Kilo Sınırı Aşımı</span>
+          <strong class="kpi-value" id="kpiOverloadCount">0</strong>
+          <small class="kpi-sub" id="kpiOverloadSub">Aktif sınır: 1000 kg</small>
+        </div>
       </div>
     </section>
 
-    <!-- BÖLÜM E: Veri Görselleştirme (REQ-06) -->
+    <!-- BÖLÜM E: Veri Görselleştirme (REQ-06, REQ-09) -->
     <section class="card charts-section">
       <h2>3. Veri Görselleştirme (Charts)</h2>
       <p class="section-desc" id="chartDataDisclaimer">
@@ -135,6 +179,13 @@
             <span class="chart-meta" id="hourChartMeta">n = 0</span>
           </div>
           <canvas id="hourChart" width="520" height="260"></canvas>
+        </div>
+        <div class="chart-box chart-box-wide">
+          <div class="chart-header">
+            <h3>Katlara Göre Ortalama Yük (kg) ve Kabin Kilo Sınırı</h3>
+            <span class="chart-meta" id="weightChartMeta">n = 0</span>
+          </div>
+          <canvas id="weightChart" width="1060" height="260"></canvas>
         </div>
       </div>
     </section>
@@ -159,6 +210,8 @@
               <th>Gözlem Sayısı (n)</th>
               <th>Ort. Bekleme Süresi</th>
               <th>Ort. Bekleyen Kişi</th>
+              <th>Ort. Yük &amp; Kapasite</th>
+              <th>Sınır Aşımı</th>
               <th>Kanıt Güvenilirlik Durumu</th>
             </tr>
           </thead>
@@ -195,7 +248,18 @@
         <div class="filter-item">
           <label for="filterFloor">Kat</label>
           <select id="filterFloor">
-            <option value="ALL">Tüm Katlar (0–13)</option>
+            <option value="ALL">Tüm Katlar (0–15)</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label for="filterLoadStatus">Kilo Sınırı Durumu</label>
+          <select id="filterLoadStatus">
+            <option value="ALL">Tümü</option>
+            <option value="NORMAL">Normal (≤%60)</option>
+            <option value="WARNING">Uyarı (%61–%85)</option>
+            <option value="CRITICAL">Kritik Sınır (%86–%100)</option>
+            <option value="OVERLOAD">Kapasite Aşımı (&gt;%100)</option>
           </select>
         </div>
 
@@ -223,6 +287,8 @@
               <th>Kat (Asansör)</th>
               <th>Bekleme Süresi</th>
               <th>Kişi Sayısı</th>
+              <th>Yük (kg) &amp; Doluluk</th>
+              <th>Kilo Durumu</th>
               <th>Kaynak</th>
               <th>Açıklama</th>
               <th>İşlem</th>

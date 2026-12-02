@@ -10,6 +10,13 @@
 
 Esenyurt Üniversitesi'nin **15 katlı kampüs binasında** 4 asansör bulunmaktadır: **2 tanesi tek katlara**, **2 tanesi çift katlara** hizmet vermektedir. Ön gözlemlerde özellikle sabah saatlerinde, ders başlangıçlarında ve 0. ile 2. katlarda yoğun kuyruklar oluştuğu görülmüştür.
 
+### Kilo Bazlı Asansör Sınırları (TS EN 81-20 Referanslı)
+Asansörlerin taşıma ve güvenlik sınırları kişi sayısına göre değil **kilogram (kg)** değerine göre belirlenmiştir:
+- **Referans Kişi Ağırlığı:** `75 kg / kişi`
+- **Varsayılan Kabin Kapasitesi:** `1000 kg` (Seçilebilir profiller: `630 kg`, `800 kg`, `1000 kg`, `1250 kg`)
+- **Sınır Bölgeleri:** Normal (`≤%60`), Uyarı (`%61–%85`), Kritik Sınır (`%86–%100`), Kapasite Aşımı (`>%100` — çoklu sefer gerekir)
+- **Girdi Sınırları:** `0–5000 kg` tam sayı, kişi başı `25–200 kg` tutarlılık kontrolü
+
 Ancak bu aşamada yoğunluğun temel nedeni kesin olarak kanıtlanmamıştır. Bu MVP, erken çözüm üretmek yerine veriye dayalı analiz yapmayı hedefler:
 
 > **Observation → Data Collection → Analysis → Verification → Engineering Decision**  
