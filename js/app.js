@@ -12,8 +12,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const obsFloor = document.getElementById("obsFloor");
   const obsWaitTime = document.getElementById("obsWaitTime");
   const obsPeopleCount = document.getElementById("obsPeopleCount");
+  const obsWeightKg = document.getElementById("obsWeightKg");
+  const weightPreviewBadge = document.getElementById("weightPreviewBadge");
   const obsSourceType = document.getElementById("obsSourceType");
   const obsNote = document.getElementById("obsNote");
+
+  const cabinCapacitySelect = document.getElementById("cabinCapacitySelect");
+  const weightLimitsGrid = document.getElementById("weightLimitsGrid");
 
   const loadDemoBtn = document.getElementById("loadDemoBtn");
   const clearDemoBtn = document.getElementById("clearDemoBtn");
@@ -22,11 +27,17 @@ document.addEventListener("DOMContentLoaded", () => {
   const filterSource = document.getElementById("filterSource");
   const filterDate = document.getElementById("filterDate");
   const filterFloor = document.getElementById("filterFloor");
+  const filterLoadStatus = document.getElementById("filterLoadStatus");
   const filterTimeFrom = document.getElementById("filterTimeFrom");
   const filterTimeTo = document.getElementById("filterTimeTo");
   const resetFiltersBtn = document.getElementById("resetFiltersBtn");
 
-  // Kat filtresi seçeneklerini doldur (0 - 13)
+  let isWeightManuallyEdited = false;
+
+  // Kayıtlı kabin kilo sınırını yükle
+  cabinCapacitySelect.value = String(StorageService.getCabinCapacity());
+
+  // Kat filtresi seçeneklerini doldur (0 - 15)
   for (let f = 0; f <= 15; f++) {
     const opt = document.createElement("option");
     opt.value = String(f);
@@ -37,8 +48,77 @@ document.addEventListener("DOMContentLoaded", () => {
   // Varsayılan tarih/saati bugüne ayarla
   const now = new Date();
   const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
-obsDate.value = localDate;
+  obsDate.value = localDate;
   obsTime.value = now.toTimeString().slice(0, 5);
+
+  function getActiveCapacityKg() {
+    return Number(cabinCapacitySelect.value) || AnalyticsService.DEFAULT_CABIN_CAPACITY_KG;
+  }
+
+  function getLoadStatusClass(statusKey) {
+    switch (statusKey) {
+      case "OVERLOAD":
+        return "load-overload";
+      case "CRITICAL":
+        return "load-critical";
+      case "WARNING":
+        return "load-warning";
+      default:
+        return "load-normal";
+    }
+  }
+
+  function getLoadBarColor(statusKey) {
+    switch (statusKey) {
+      case "OVERLOAD":
+        return "#dc2626";
+      case "CRITICAL":
+        return "#ea580c";
+      case "WARNING":
+        return "#d97706";
+      default:
+        return "#16a34a";
+    }
+  }
+
+  function updateWeightPreview() {
+    const raw = obsWeightKg.value.trim();
+    if (raw === "") {
+      weightPreviewBadge.classList.add("hidden");
+      weightPreviewBadge.textContent = "";
+      return;
+    }
+    const w = Number(raw);
+    if (!Number.isFinite(w) || w < 0) {
+      weightPreviewBadge.classList.add("hidden");
+      return;
+    }
+    const status = AnalyticsService.evaluateWeightStatus(w, getActiveCapacityKg());
+    weightPreviewBadge.className = `weight-preview ${getLoadStatusClass(status.statusKey)}`;
+    const tripNote = status.statusKey === "OVERLOAD" ? ` • ${status.tripsRequired} sefer gerekir` : "";
+    weightPreviewBadge.textContent = `${status.statusLabel} (%${status.loadPercent})${tripNote}`;
+  }
+
+  obsPeopleCount.addEventListener("input", () => {
+    const raw = obsPeopleCount.value.trim();
+    if (raw === "") {
+      if (!isWeightManuallyEdited) {
+        obsWeightKg.value = "";
+        updateWeightPreview();
+      }
+      return;
+    }
+    const people = Number(raw);
+    if (Number.isInteger(people) && people >= 0 && !isWeightManuallyEdited) {
+      obsWeightKg.value = String(people * AnalyticsService.DEFAULT_PERSON_WEIGHT_KG);
+      updateWeightPreview();
+    }
+  });
+
+  obsWeightKg.addEventListener("input", () => {
+    isWeightManuallyEdited = obsWeightKg.value.trim() !== "";
+    updateWeightPreview();
+  });
 
   function showFormError(msg) {
     formError.textContent = msg;
@@ -73,11 +153,35 @@ obsDate.value = localDate;
       return "Geçersiz kişi sayısı: Bekleyen kişi sayısı 0 veya pozitif tam sayı olmalıdır.";
     }
 
+    const weightRaw = obsWeightKg.value.trim();
+    const weightKg = Number(weightRaw);
+    if (weightRaw === "" || !Number.isInteger(weightKg) || weightKg < 0) {
+      return "Geçersiz ağırlık: Toplam yük 0 veya pozitif bir tam sayı (kg) olmalıdır.";
+    }
+    if (weightKg > AnalyticsService.MAX_OBSERVATION_WEIGHT_KG) {
+      return `Geçersiz ağırlık: Tek gözlem için ağırlık üst sınırı ${AnalyticsService.MAX_OBSERVATION_WEIGHT_KG} kg'dır.`;
+    }
+    if (peopleCount === 0 && weightKg > 0) {
+      return "Tutarsız veri: Bekleyen kişi sayısı 0 iken toplam ağırlık 0 kg olmalıdır.";
+    }
+    if (peopleCount > 0 && weightKg === 0) {
+      return "Tutarsız veri: Bekleyen kişi sayısı 0'dan büyükken toplam ağırlık 0 kg olamaz.";
+    }
+    if (peopleCount > 0) {
+      const avgPerPerson = weightKg / peopleCount;
+      if (
+        avgPerPerson < AnalyticsService.MIN_WEIGHT_PER_PERSON_KG ||
+        avgPerPerson > AnalyticsService.MAX_WEIGHT_PER_PERSON_KG
+      ) {
+        return `Tutarsız kilo sınırı: Kişi başı ortalama ağırlık ${AnalyticsService.MIN_WEIGHT_PER_PERSON_KG}–${AnalyticsService.MAX_WEIGHT_PER_PERSON_KG} kg aralığında olmalıdır (girilen: ${avgPerPerson.toFixed(1)} kg/kişi).`;
+      }
+    }
+
     return null;
   }
 
-  // Aktif filtrelere göre kayıtları süz (REQ-03)
-  function getFilteredRecords(allRecords) {
+  // Aktif filtrelere göre kayıtları süz (REQ-03, REQ-09)
+  function getFilteredRecords(allRecords, capacityKg) {
     return allRecords.filter((item) => {
       if (filterSource.value !== "ALL" && item.sourceType !== filterSource.value) {
         return false;
@@ -88,6 +192,13 @@ obsDate.value = localDate;
       if (filterFloor.value !== "ALL" && item.floor !== Number(filterFloor.value)) {
         return false;
       }
+      if (filterLoadStatus.value !== "ALL") {
+        const w = AnalyticsService.resolveRecordWeight(item);
+        const status = AnalyticsService.evaluateWeightStatus(w, capacityKg);
+        if (status.statusKey !== filterLoadStatus.value) {
+          return false;
+        }
+      }
       if (filterTimeFrom.value && item.time < filterTimeFrom.value) {
         return false;
       }
@@ -96,6 +207,49 @@ obsDate.value = localDate;
       }
       return true;
     });
+  }
+
+  // Aktif kabin kilo sınır bölgelerini çiz (REQ-09)
+  function renderWeightLimitsPanel(capacityKg) {
+    const t = AnalyticsService.getWeightThresholds(capacityKg);
+    const zones = [
+      {
+        cls: "zone-normal",
+        title: "Normal / Güvenli (≤ %60)",
+        range: `0 – ${t.normalMaxKg} kg`,
+        desc: "Tek seferde rahat biniş, ağırlık gecikmesi beklenmez."
+      },
+      {
+        cls: "zone-warning",
+        title: "Uyarı Bölgesi (%61 – %85)",
+        range: `${t.normalMaxKg + 1} – ${t.warningMaxKg} kg`,
+        desc: "Kabin yük sınırına yaklaşılıyor, yoğunluk artışı riski."
+      },
+      {
+        cls: "zone-critical",
+        title: "Kritik Sınır (%86 – %100)",
+        range: `${t.warningMaxKg + 1} – ${t.criticalMaxKg} kg`,
+        desc: "Azami taşıma kapasitesi sınırı; sensör alarm eşiği."
+      },
+      {
+        cls: "zone-overload",
+        title: "Kapasite Aşımı (> %100)",
+        range: `> ${t.criticalMaxKg} kg`,
+        desc: "Kilo sınırı aşıldı! Kabin hareket etmez, çoklu sefer gerekir."
+      }
+    ];
+
+    weightLimitsGrid.innerHTML = zones
+      .map(
+        (z) => `
+        <div class="limit-zone-card ${z.cls}">
+          <div class="limit-zone-title">${z.title}</div>
+          <div class="limit-zone-range">${z.range}</div>
+          <div class="limit-zone-desc">${z.desc}</div>
+        </div>
+      `
+      )
+      .join("");
   }
 
   // Üst veri kaynağı durum kutusunu güncelle (REQ-08)
@@ -119,9 +273,9 @@ obsDate.value = localDate;
     `;
   }
 
-  // KPI kartlarını güncelle (REQ-04)
-  function renderSummaryKPIs(filteredRecords) {
-    const stats = AnalyticsService.calculateSummaryStats(filteredRecords);
+  // KPI kartlarını güncelle (REQ-04, REQ-09)
+  function renderSummaryKPIs(filteredRecords, capacityKg) {
+    const stats = AnalyticsService.calculateSummaryStats(filteredRecords, capacityKg);
     document.getElementById("kpiTotal").textContent = stats.count;
     document.getElementById("kpiBreakdown").textContent = `${stats.observedCount} OBSERVED / ${stats.demoCount} DEMO`;
     document.getElementById("kpiAvg").textContent = `${stats.avgWait} sn`;
@@ -129,10 +283,19 @@ obsDate.value = localDate;
     document.getElementById("kpiMin").textContent = `${stats.minWait} sn`;
     document.getElementById("kpiMax").textContent = `${stats.maxWait} sn`;
 
+    document.getElementById("kpiAvgWeight").textContent = `${stats.avgWeightKg} kg`;
+    document.getElementById("kpiAvgLoadPct").textContent = `Kapasite: %${stats.avgLoadPercent}`;
+    document.getElementById("kpiMaxWeight").textContent = `${stats.maxWeightKg} kg`;
+    const maxTrips = stats.maxWeightKg === 0 ? 0 : Math.ceil(stats.maxWeightKg / capacityKg);
+    document.getElementById("kpiMaxTrips").textContent = `Gerekli sefer: ${maxTrips}`;
+    document.getElementById("kpiOverloadCount").textContent = `${stats.overloadCount} / ${stats.count}`;
+    document.getElementById("kpiOverloadSub").textContent = `Aktif sınır: ${capacityKg} kg`;
+
     const isFiltered =
       filterSource.value !== "ALL" ||
       filterDate.value !== "" ||
       filterFloor.value !== "ALL" ||
+      filterLoadStatus.value !== "ALL" ||
       filterTimeFrom.value !== "" ||
       filterTimeTo.value !== "";
 
@@ -141,14 +304,17 @@ obsDate.value = localDate;
       : "Tüm Kayıtlar";
   }
 
-  // Grafikleri çiz (REQ-06)
-  function renderCharts(filteredRecords) {
-    const floorData = AnalyticsService.calculateFloorAnalytics(filteredRecords).perFloor;
+  // Grafikleri çiz (REQ-06, REQ-09)
+  function renderCharts(filteredRecords, capacityKg) {
+    const floorAnalytics = AnalyticsService.calculateFloorAnalytics(filteredRecords, capacityKg);
+    const floorData = floorAnalytics.perFloor;
+    const thresholds = floorAnalytics.thresholds;
     const hourlyData = AnalyticsService.calculateHourlyAnalytics(filteredRecords);
     const hasDemo = filteredRecords.some((r) => r.sourceType === "DEMO");
 
     document.getElementById("floorChartMeta").textContent = `n = ${filteredRecords.length}`;
     document.getElementById("hourChartMeta").textContent = `n = ${filteredRecords.length}`;
+    document.getElementById("weightChartMeta").textContent = `n = ${filteredRecords.length} • Sınır: ${capacityKg} kg`;
 
     document.getElementById("chartDataDisclaimer").innerHTML = hasDemo
       ? `<strong>Uyarı:</strong> Grafiklerde <strong>DEMO (örnek)</strong> veriler yer almaktadır. Kesin saha kanıtı için filtrelerden "Sadece OBSERVED" seçiniz.`
@@ -162,7 +328,7 @@ obsDate.value = localDate;
         count: f.count,
         highlight: f.floor === 0 || f.floor === 2
       })),
-      { barColor: "#2563eb" }
+      { barColor: "#2563eb", unit: "s" }
     );
 
     ChartRenderer.drawBarChart(
@@ -173,13 +339,39 @@ obsDate.value = localDate;
         count: h.count,
         highlight: false
       })),
-      { barColor: "#0d9488" }
+      { barColor: "#0d9488", unit: "s" }
+    );
+
+    ChartRenderer.drawBarChart(
+      "weightChart",
+      floorData.map((f) => ({
+        label: `${f.floor}. Kat`,
+        value: f.avgWeightKg,
+        count: f.count,
+        color: getLoadBarColor(f.weightStatus.statusKey)
+      })),
+      {
+        barColor: "#16a34a",
+        unit: " kg",
+        limitLines: [
+          {
+            value: thresholds.warningMaxKg,
+            color: "#d97706",
+            label: `Uyarı Eşiği (${thresholds.warningMaxKg} kg)`
+          },
+          {
+            value: thresholds.criticalMaxKg,
+            color: "#dc2626",
+            label: `Kabin Sınırı (${thresholds.criticalMaxKg} kg)`
+          }
+        ]
+      }
     );
   }
 
-  // Kat bazlı yoğunluk ve 0. & 2. kat karşılaştırması (REQ-05)
-  function renderFloorComparison(filteredRecords) {
-    const result = AnalyticsService.calculateFloorAnalytics(filteredRecords);
+  // Kat bazlı yoğunluk ve 0. & 2. kat karşılaştırması (REQ-05, REQ-09)
+  function renderFloorComparison(filteredRecords, capacityKg) {
+    const result = AnalyticsService.calculateFloorAnalytics(filteredRecords, capacityKg);
     const { floor0, floor2, others } = result.comparison;
     const minSample = result.minReliableSample;
 
@@ -203,7 +395,8 @@ obsDate.value = localDate;
           <div class="comp-card ${c.highlight ? "highlight" : ""}">
             <h4>${c.title}</h4>
             <div class="comp-metric">${c.data.avgWait} sn <span style="font-size:0.85rem; font-weight:400;">ort.</span></div>
-            <div class="comp-note">Gözlem Sayısı: <strong>${c.data.count}</strong> | Maks: ${c.data.maxWait} sn</div>
+            <div class="comp-note">Gözlem: <strong>${c.data.count}</strong> | Maks Süre: ${c.data.maxWait} sn</div>
+            <div class="comp-note">Ort. Yük: <strong>${c.data.avgWeightKg} kg</strong> (%${c.data.avgLoadPercent}) | Aşım: <strong>${c.data.overloadCount}</strong></div>
             <div class="comp-note" style="margin-top:4px;">${reliabilityNote}</div>
           </div>
         `;
@@ -212,7 +405,7 @@ obsDate.value = localDate;
 
     const tbody = document.getElementById("floorStatsBody");
     if (result.perFloor.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Kat bazlı analiz için kayıt bulunamadı.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-row">Kat bazlı analiz için kayıt bulunamadı.</td></tr>`;
       return;
     }
 
@@ -227,6 +420,12 @@ obsDate.value = localDate;
           ? `<span class="reliability-ok">Yeterli Örneklem (n ≥ ${minSample})</span>`
           : `<span class="reliability-low">Sınırlı Güvenilirlik (n = ${row.count} &lt; ${minSample})</span>`;
 
+        const loadBadge = `<span class="badge-load ${getLoadStatusClass(row.weightStatus.statusKey)}">${row.avgWeightKg} kg (%${row.avgLoadPercent})</span>`;
+        const overloadCell =
+          row.overloadCount > 0
+            ? `<span class="badge-load load-overload">${row.overloadCount} aşım</span>`
+            : `<span class="badge-load load-normal">0 aşım</span>`;
+
         return `
           <tr>
             <td>${floorLabel}</td>
@@ -234,6 +433,8 @@ obsDate.value = localDate;
             <td>${row.count}</td>
             <td><strong>${row.avgWait} sn</strong> (${(row.avgWait / 60).toFixed(1)} dk)</td>
             <td>${row.avgPeople} kişi</td>
+            <td>${loadBadge}</td>
+            <td>${overloadCell}</td>
             <td>${reliabilityBadge}</td>
           </tr>
         `;
@@ -241,13 +442,13 @@ obsDate.value = localDate;
       .join("");
   }
 
-  // Gözlem kayıtları tablosunu güncelle (REQ-02, REQ-07)
-  function renderObservationsTable(filteredRecords) {
+  // Gözlem kayıtları tablosunu güncelle (REQ-02, REQ-07, REQ-09)
+  function renderObservationsTable(filteredRecords, capacityKg) {
     const tbody = document.getElementById("observationsTableBody");
     document.getElementById("filteredCountBadge").textContent = `${filteredRecords.length} kayıt listeleniyor`;
 
     if (filteredRecords.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" class="empty-row">Seçilen kriterlere uygun gözlem kaydı bulunamadı.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" class="empty-row">Seçilen kriterlere uygun gözlem kaydı bulunamadı.</td></tr>`;
       return;
     }
 
@@ -256,6 +457,9 @@ obsDate.value = localDate;
         const badgeClass = item.sourceType === "OBSERVED" ? "badge-observed" : "badge-demo";
         const elevatorType = item.floor % 2 === 0 ? "Çift" : "Tek";
         const safeNote = item.note ? escapeHtml(item.note) : "-";
+        const weightKg = AnalyticsService.resolveRecordWeight(item);
+        const wStatus = AnalyticsService.evaluateWeightStatus(weightKg, capacityKg);
+        const tripText = wStatus.statusKey === "OVERLOAD" ? ` (${wStatus.tripsRequired} sefer)` : "";
 
         return `
           <tr>
@@ -264,6 +468,8 @@ obsDate.value = localDate;
             <td><strong>${item.floor}. Kat</strong> (${elevatorType})</td>
             <td>${item.waitTime} sn</td>
             <td>${item.peopleCount}</td>
+            <td><strong>${weightKg} kg</strong> <small class="hint">(%${wStatus.loadPercent})</small></td>
+            <td><span class="badge-load ${getLoadStatusClass(wStatus.statusKey)}">${wStatus.statusLabel}${tripText}</span></td>
             <td><span class="badge-source ${badgeClass}">${item.sourceType}</span></td>
             <td>${safeNote}</td>
             <td>
@@ -283,14 +489,16 @@ obsDate.value = localDate;
 
   // Tüm Dashboard bileşenlerini yeniden çiz
   function refreshDashboard() {
+    const capacityKg = getActiveCapacityKg();
     const allRecords = StorageService.getObservations();
-    const filteredRecords = getFilteredRecords(allRecords);
+    const filteredRecords = getFilteredRecords(allRecords, capacityKg);
 
+    renderWeightLimitsPanel(capacityKg);
     renderSourceHeader(allRecords);
-    renderSummaryKPIs(filteredRecords);
-    renderCharts(filteredRecords);
-    renderFloorComparison(filteredRecords);
-    renderObservationsTable(filteredRecords);
+    renderSummaryKPIs(filteredRecords, capacityKg);
+    renderCharts(filteredRecords, capacityKg);
+    renderFloorComparison(filteredRecords, capacityKg);
+    renderObservationsTable(filteredRecords, capacityKg);
   }
 
   // Form gönderimi
@@ -310,13 +518,23 @@ obsDate.value = localDate;
       floor: Number(obsFloor.value),
       waitTime: Number(obsWaitTime.value),
       peopleCount: Number(obsPeopleCount.value),
+      weightKg: Number(obsWeightKg.value),
       sourceType: obsSourceType.value,
       note: obsNote.value.trim()
     });
 
     obsWaitTime.value = "";
     obsPeopleCount.value = "";
+    obsWeightKg.value = "";
     obsNote.value = "";
+    isWeightManuallyEdited = false;
+    updateWeightPreview();
+    refreshDashboard();
+  });
+
+  cabinCapacitySelect.addEventListener("change", () => {
+    StorageService.setCabinCapacity(Number(cabinCapacitySelect.value));
+    updateWeightPreview();
     refreshDashboard();
   });
 
@@ -341,7 +559,7 @@ obsDate.value = localDate;
   });
 
   // Filtre olay dinleyicileri
-  [filterSource, filterDate, filterFloor, filterTimeFrom, filterTimeTo].forEach((el) => {
+  [filterSource, filterDate, filterFloor, filterLoadStatus, filterTimeFrom, filterTimeTo].forEach((el) => {
     el.addEventListener("change", refreshDashboard);
   });
 
@@ -349,6 +567,7 @@ obsDate.value = localDate;
     filterSource.value = "ALL";
     filterDate.value = "";
     filterFloor.value = "ALL";
+    filterLoadStatus.value = "ALL";
     filterTimeFrom.value = "";
     filterTimeTo.value = "";
     refreshDashboard();

@@ -7,6 +7,9 @@
 const StorageService = (() => {
   const STORAGE_KEY = "campus_ops_5206_observations_v1";
   const INIT_FLAG_KEY = "campus_ops_5206_initialized_v1";
+  const CAPACITY_KEY = "campus_ops_5206_cabin_capacity_v1";
+  const DEFAULT_CAPACITY_KG = 1000;
+  const ALLOWED_CAPACITIES_KG = [630, 800, 1000, 1250];
 
   // Başlangıç simülasyon verileri (Kesinlikle DEMO olarak işaretlenir)
   const INITIAL_DEMO_DATA = [
@@ -17,6 +20,7 @@ const StorageService = (() => {
       floor: 0,
       waitTime: 420,
       peopleCount: 18,
+      weightKg: 1380,
       sourceType: "DEMO",
       note: "Örnek simülasyon: Sabah ilk ders öncesi zemin kat yoğunluğu"
     },
@@ -27,6 +31,7 @@ const StorageService = (() => {
       floor: 2,
       waitTime: 390,
       peopleCount: 14,
+      weightKg: 1080,
       sourceType: "DEMO",
       note: "Örnek simülasyon: 2. kat ders değişim saati"
     },
@@ -37,6 +42,7 @@ const StorageService = (() => {
       floor: 5,
       waitTime: 110,
       peopleCount: 4,
+      weightKg: 295,
       sourceType: "DEMO",
       note: "Örnek simülasyon: Ara saat tek kat asansörü"
     },
@@ -47,6 +53,7 @@ const StorageService = (() => {
       floor: 0,
       waitTime: 310,
       peopleCount: 15,
+      weightKg: 1140,
       sourceType: "DEMO",
       note: "Örnek simülasyon: Öğle arası dönüşü"
     },
@@ -57,6 +64,7 @@ const StorageService = (() => {
       floor: 2,
       waitTime: 260,
       peopleCount: 11,
+      weightKg: 840,
       sourceType: "DEMO",
       note: "Örnek simülasyon: Öğleden sonra ders başlangıcı"
     },
@@ -67,6 +75,7 @@ const StorageService = (() => {
       floor: 8,
       waitTime: 95,
       peopleCount: 3,
+      weightKg: 220,
       sourceType: "DEMO",
       note: "Örnek simülasyon: Sakin saat ölçümü"
     }
@@ -98,13 +107,38 @@ const StorageService = (() => {
 
   function addObservation(record) {
     const current = getObservations();
+    const resolvedWeight =
+      typeof record.weightKg === "number" && Number.isFinite(record.weightKg) && record.weightKg >= 0
+        ? Math.round(record.weightKg)
+        : Math.round((Number(record.peopleCount) || 0) * 75);
+
     const newRecord = {
       id: "obs-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-      ...record
+      ...record,
+      weightKg: resolvedWeight
     };
     current.unshift(newRecord);
     saveObservations(current);
     return newRecord;
+  }
+
+  function getCabinCapacity() {
+    try {
+      const raw = Number(localStorage.getItem(CAPACITY_KEY));
+      if (ALLOWED_CAPACITIES_KG.includes(raw)) {
+        return raw;
+      }
+      return DEFAULT_CAPACITY_KG;
+    } catch (err) {
+      return DEFAULT_CAPACITY_KG;
+    }
+  }
+
+  function setCabinCapacity(capacityKg) {
+    const parsed = Number(capacityKg);
+    const valid = ALLOWED_CAPACITIES_KG.includes(parsed) ? parsed : DEFAULT_CAPACITY_KG;
+    localStorage.setItem(CAPACITY_KEY, String(valid));
+    return valid;
   }
 
   function deleteObservation(id) {
@@ -135,6 +169,8 @@ const StorageService = (() => {
     addObservation,
     deleteObservation,
     clearDemoObservations,
-    restoreDemoObservations
+    restoreDemoObservations,
+    getCabinCapacity,
+    setCabinCapacity
   };
 })();
