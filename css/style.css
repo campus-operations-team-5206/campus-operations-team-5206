@@ -262,6 +262,122 @@ input:focus, select:focus {
   flex-direction: column;
 }
 
+.kpi-card-alert {
+  border-left: 4px solid var(--danger);
+  background: #fef2f2;
+}
+
+/* Kilo Sınırları Paneli */
+.capacity-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.capacity-control label {
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.limits-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.limit-zone-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-left-width: 4px;
+}
+
+.limit-zone-card.zone-normal {
+  border-left-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.limit-zone-card.zone-warning {
+  border-left-color: #d97706;
+  background: #fffbeb;
+}
+
+.limit-zone-card.zone-critical {
+  border-left-color: #ea580c;
+  background: #fff7ed;
+}
+
+.limit-zone-card.zone-overload {
+  border-left-color: #dc2626;
+  background: #fef2f2;
+}
+
+.limit-zone-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 4px;
+}
+
+.limit-zone-range {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.limit-zone-desc {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Form ağırlık önizleme etiketi */
+.weight-preview {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Yük Durumu Rozetleri */
+.badge-load {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.load-normal {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.load-warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.load-critical {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.load-overload {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.chart-box-wide {
+  grid-column: 1 / -1;
+}
+
 .kpi-label {
   font-size: 0.8rem;
   color: var(--muted);
