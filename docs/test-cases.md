@@ -117,3 +117,88 @@
 - **Expected Result:** İlgili kayıt tablodan ve `LocalStorage`'dan silinir; KPI metrikleri, kat karşılaştırma kartları ve her iki grafik (`n` örneklem sayısı dahil) sayfa yenilenmeden anında güncellenir.
 - **Actual Result:** Satırdaki "Sil" butonuna basıldığında kayıt `LocalStorage`'dan kaldırıldı; toplam gözlem sayısı (`n`), ortalama değerler ve her iki çubuk grafik sayfa yenilenmeden anında güncellendi.
 - **Status:** PASS
+
+---
+
+## Kilo Bazlı Sınır Test Senaryoları (`REQ-09` — Iteration 2 / Weight Limits)
+
+### WL-01: Kabin Kapasitesi Eşik Değerlerinin Hesaplanması
+- **Test ID:** WL-01
+- **Requirement ID:** REQ-09
+- **Preconditions:** `AnalyticsService` yüklü (`1000 kg` standart kabin profili).
+- **Test Steps:** `AnalyticsService.getWeightThresholds(1000)` çağrılır.
+- **Expected Result:** `normalMaxKg: 600` (`%60`), `warningMaxKg: 850` (`%85`), `criticalMaxKg: 1000` (`%100`) döner.
+- **Actual Result:** `600 / 850 / 1000 kg` olarak doğrulandı (`tests/test-runner.html`).
+- **Status:** PASS
+
+### WL-02: Kilo Sınır Bölgeleri Tam Sınır Geçişleri (`600 / 601 / 850 / 851 / 1000 / 1001 kg`)
+- **Test ID:** WL-02
+- **Requirement ID:** REQ-09
+- **Preconditions:** Aktif kabin kapasitesi `1000 kg`.
+- **Test Steps:** `evaluateWeightStatus(w, 1000)` fonksiyonu sırasıyla `600`, `601`, `850`, `851`, `1000`, `1001` değerleri için çalıştırılır.
+- **Expected Result:** `600 → NORMAL`, `601 → WARNING`, `850 → WARNING`, `851 → CRITICAL`, `1000 → CRITICAL`, `1001 → OVERLOAD (tripsRequired: 2, excessKg: 1)`.
+- **Actual Result:** Tüm sınır değer geçişleri beklenen durumlarla eşleşti.
+- **Status:** PASS
+
+### WL-03: Kabin Kapasite Profilinin Değiştirilmesi (`800 kg`)
+- **Test ID:** WL-03
+- **Requirement ID:** REQ-09
+- **Preconditions:** `840 kg` ağırlığında bir gözlem mevcut.
+- **Test Steps:** Kabin kapasite profili `1000 kg` yerine `800 kg` seçilir.
+- **Expected Result:** `840 kg` yük `%105` doluluk ile `OVERLOAD` (`2` sefer) olarak yeniden sınıflandırılır.
+- **Actual Result:** `statusKey: "OVERLOAD"`, `tripsRequired: 2`, `loadPercent: 105` olarak doğrulandı.
+- **Status:** PASS
+
+### WL-04: Başlangıç DEMO Veri Seti Kilo KPI Hesaplamaları
+- **Test ID:** WL-04
+- **Requirement ID:** REQ-04, REQ-09
+- **Preconditions:** 6 başlangıç `DEMO` kaydı (`1380, 1080, 295, 1140, 840, 220 kg`) yüklü.
+- **Test Steps:** `calculateSummaryStats(demoRecords, 1000)` çağrılır.
+- **Expected Result:** `avgWeightKg: 825.8`, `maxWeightKg: 1380`, `overloadCount: 3`.
+- **Actual Result:** Değerler birebir doğrulandı.
+- **Status:** PASS
+
+### WL-05: Ağırlık Alanı Olmadan Eklenen Eski Format Kayıtta Otomatik Hesaplama
+- **Test ID:** WL-05
+- **Requirement ID:** REQ-09
+- **Preconditions:** `StorageService` aktif.
+- **Test Steps:** `weightKg` alanı verilmeden `peopleCount: 12` ile `addObservation()` çağrılır.
+- **Expected Result:** Geriye dönük uyumluluk gereği `12 × 75 = 900 kg` atanır.
+- **Actual Result:** `weightKg === 900` olarak kaydedildi.
+- **Status:** PASS
+
+### WL-06: Boş Veri Setinde Kilo Metrikleri Sıfıra Bölme Koruması
+- **Test ID:** WL-06
+- **Requirement ID:** REQ-04, REQ-09
+- **Preconditions:** `0` kayıt mevcut.
+- **Test Steps:** `calculateSummaryStats([], 1000)` çağrılır.
+- **Expected Result:** `avgWeightKg: 0`, `avgLoadPercent: 0`, `overloadCount: 0` ve `NaN` oluşmaz.
+- **Actual Result:** Tüm değerler güvenli şekilde `0` döndü.
+- **Status:** PASS
+
+### WL-07: Kabin Kapasitesi Kalıcılığı ve Geçersiz Değer Koruması
+- **Test ID:** WL-07
+- **Requirement ID:** REQ-09
+- **Preconditions:** `LocalStorage` aktif.
+- **Test Steps:** `setCabinCapacity(800)` ve ardından geçersiz `setCabinCapacity(9999)` çağrılır.
+- **Expected Result:** `800` saklanır; geçersiz değerde varsayılan `1000 kg` döner.
+- **Actual Result:** `800` ve fallback `1000` doğrulandı.
+- **Status:** PASS
+
+### WL-08: Kat Bazlı Kilo Analitiği ve Aşım Sayacı
+- **Test ID:** WL-08
+- **Requirement ID:** REQ-05, REQ-09
+- **Preconditions:** 6 başlangıç `DEMO` kaydı yüklü.
+- **Test Steps:** `calculateFloorAnalytics(demoRecords, 1000)` çağrılır ve `0.` kat satırı incelenir.
+- **Expected Result:** `0.` kat (`1380 kg` ve `1140 kg`) için `avgWeightKg: 1260` ve `overloadCount: 2` döner.
+- **Actual Result:** `avgWeightKg === 1260` ve `overloadCount === 2` doğrulandı.
+- **Status:** PASS
+
+### WL-UI: Form Doğrulama ve Üst Sınır Kontrolü (`0–5000 kg`)
+- **Test ID:** WL-UI
+- **Requirement ID:** REQ-01, REQ-09
+- **Preconditions:** `index.html` tarayıcıda açık.
+- **Test Steps:** Kişi sayısına `10` girilerek ağırlığın `750 kg` otomatik dolması kontrol edilir; ardından `6000 kg` girilip form gönderilir.
+- **Expected Result:** `6000 kg` reddedilir ve `"Geçersiz ağırlık: Tek gözlem için ağırlık üst sınırı 5000 kg'dır."` uyarısı gösterilir.
+- **Actual Result:** Tarayıcı doğrulamasında otomatik `750 kg` hesaplandı ve `6000 kg` reddedildi.
+- **Status:** PASS

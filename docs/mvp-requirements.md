@@ -64,6 +64,13 @@ Bu MVP, Esenyurt Üniversitesi'nin 13 katlı kampüs binasındaki (2 tek kat, 2 
 - **Kabul Kriteri 8.2:** Tabloda ve grafik bilgilendirmelerinde demo verilerinin varlığı görsel etiketlerle (badge) açıkça belirtilmelidir.
 - **Kabul Kriteri 8.3:** Kullanıcı tek tıkla yalnızca gerçek gözlemleri (`OBSERVED`) görüntüleyebilmeli veya tüm demo verilerini temizleyebilmelidir.
 
+### REQ-09: Kilo Bazlı Asansör Kapasite Sınırları ve Yük Analizi
+**Tanım:** Sistem, asansör kapasite ve güvenlik sınırlarını kişi sayısından ziyade toplam ağırlık (`kg`) üzerinden tanımlamalı; girdi doğrulama, durum sınıflandırması, doluluk oranı ve çoklu sefer gereksinimini bu kilo sınırlarına göre hesaplamalıdır.
+- **Kabul Kriteri 9.1:** TS EN 81-20 standardı referans alınarak kişi başı ortalama ağırlık `75 kg` kabul edilmeli; formda kişi sayısı girildiğinde toplam yük (`kg`) otomatik önerilmeli ve kullanıcı tarafından düzenlenebilmelidir.
+- **Kabul Kriteri 9.2:** Toplam yük girdisi için fiziksel sınırlar (`0–5000 kg` tam sayı) ve kişi–kilo tutarlılık sınırları (`0` kişi için `0 kg`, `> 0` kişi için kişi başı `25–200 kg`) uygulanmalı; sınır dışı girdiler reddedilmelidir.
+- **Kabul Kriteri 9.3:** Aktif kabin kapasite profili (`630 kg`, `800 kg`, `1000 kg` varsayılan, `1250 kg`) seçilebilmeli; sınır bölgeleri dinamik olarak `Normal (≤%60)`, `Uyarı (%61–%85)`, `Kritik Sınır (%86–%100)` ve `Kapasite Aşımı (>%100)` şeklinde hesaplanmalıdır.
+- **Kabul Kriteri 9.4:** Kapasite aşımında gereken minimum sefer sayısı (`ceil(ağırlık / kapasite)`) hesaplanmalı, tablo bu duruma göre filtrelenebilmeli ve kat bazlı ortalama yük grafiği üzerinde kabin kilo sınırı yatay eşik çizgisiyle gösterilmelidir.
+
 ---
 
 ## 3. Kanban İş Akışı ve Süreç Kuralları (Iteration 1)

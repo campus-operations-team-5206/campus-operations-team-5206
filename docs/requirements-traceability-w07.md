@@ -13,3 +13,4 @@
 | **REQ-06** | Dinamik HTML5 Canvas grafikleri (Kat ve Saat dağılımı) | `js/charts.js` (`ChartRenderer.drawBarChart`) | `TC-08`, `TC-10`, `TC-21` | `BUG-03` | **FIXED — Browser Re-test Pending** |
 | **REQ-07** | Tekil hatalı kayıtları ve toplu DEMO kayıtlarını silme | `js/storage.js`, `js/app.js` | `TC-10`, `TC-22`, `TC-23` | — | **VERIFIED** |
 | **REQ-08** | `DEMO` ve `OBSERVED` verilerinin ayrıştırılması ve kopyasız DEMO yükleme | `js/storage.js`, `js/app.js` (`renderSourceHeader`) | `TC-09`, `TC-23`, `TC-24`, `TC-25` | — | **VERIFIED (Logic) / Browser Re-test Pending** |
+| **REQ-09** | Kilo bazlı asansör kapasite sınırları (`630/800/1000/1250 kg`), form doğrulama (`0–5000 kg`), çoklu sefer ve yük grafiği | `index.html`, `css/style.css`, `js/analytics.js`, `js/storage.js`, `js/charts.js`, `js/app.js` | `WL-01`..`WL-08`, `WL-UI` | — | **VERIFIED (Browser + Automated Suite)** |

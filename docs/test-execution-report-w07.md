@@ -36,3 +36,12 @@
 | **TC-23** | REQ-07, REQ-08 | `OBSERVED` kayıtları silmeden `DEMO` temizleme | `6 DEMO` + `1 OBSERVED` | `clearDemoObservations()` | `6 DEMO` silinir, `1 OBSERVED` korunur. | Yalnızca `1 OBSERVED` kaydı kaldı. | **PASS** | `EXEC-W07-23` |
 | **TC-24** | REQ-08 | Kopya üretmeden tekrarlı DEMO yükleme | `6 DEMO` yüklü | `restoreDemoObservations()` × 2 | Kopya oluşmaz, toplam DEMO `6` kalır. | `existingIds` kontrolü kopyaları engelledi, DEMO sayısı `6` kaldı. | **PASS** | `EXEC-W07-24` |
 | **TC-25** | REQ-08 | Tablo, grafik ve KPI'larda `DEMO`/`OBSERVED` ayrımı | Karma veri seti | Görsel arayüz rozetleri ve uyarı banner'ı | `DEMO` ve `OBSERVED` görsel olarak ayrışır. | Veri sayacı doğrulandı; tarayıcı arayüz ekran görüntüsü bekleniyor. | **NOT RUN** | `EXEC-W07-25` |
+
+---
+
+## 3. Kilo Sınırları Güncellemesi Tarayıcı Doğrulama Sonucu (`REQ-09`)
+
+- **Koşum Tarihi:** 2026-12-02
+- **Ortam:** Yerel HTTP Sunucusu (`index.html` + `tests/test-runner.html`)
+- **Otomatik Test Paketi (`tests/mvp-tests.js`):** `TC-09`, `TC-07`, `TC-01`, `TC-05`, `TC-08` ve `WL-01`..`WL-08` — **13 / 13 PASS (ALL PASS)**, konsol hatası yok.
+- **Etkileşimli Arayüz Doğrulaması:** Kişi×75 kg otomatik hesaplama, `6000 kg` üst sınır reddi, `800 kg` / `1000 kg` kabin profili geçişi, `#filterLoadStatus` filtresi ve 3 Canvas grafiği (`#floorChart`, `#hourChart`, `#weightChart`) tarayıcıda doğrulandı.
